@@ -50,7 +50,11 @@ boot:
     movw $0x03F2, %dx
     outb %al, %dx
 
-    ljmp $KERNEL_BEG, $0
+    cli
+
+    call moveKernel
+
+    ljmp $0, $0
 
 loadKernel:
     movw $KERNEL_BEG, %ax
@@ -116,6 +120,30 @@ readSector_end:
     popw %dx
     popw %cx
     popw %ax
+    ret
+
+moveKernel:
+    xorw %ax, %ax
+    xorw %si, %si
+    xorw %di, %di
+
+    cld
+
+moveKernel_loop:
+    movw %ax, %es
+
+    addw $0x1000, %ax
+    cmpw $NEW_BOOT, %ax
+    jae moveKernel_end
+
+    movw %ax, %ds
+
+    movw $0x8000, %cx
+    rep movsw
+
+    jmp moveKernel_loop
+
+moveKernel_end:
     ret
 
 printMessage:

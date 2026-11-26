@@ -3,6 +3,7 @@
 
 .equ KERNEL_BEG, 0x1000
 .equ STACK_OFFS, 0xFFFE
+.equ VGA, 0xB800
 
 .section .text
 
@@ -17,43 +18,42 @@ kernel:
     movw %ax, %ss
 
     movw $STACK_OFFS, %sp
-
-    sti
     
     cld
 
     movw $message, %si
+    movw $0x0, %di
     call printMessage
 
     jmp halt
 
 printMessage:
     pushw %ax
-    pushw %bx
 
-    xorb %bh, %bh
-    movb $0x0E, %ah
+    movw $VGA, %ax
+    movw %ax, %es
+    
+    movb $0x0F, %ah
 
 printMessage_loop:
     lodsb
     testb %al, %al
     jz printMessage_end
 
-    int $0x10
+    stosw
+
     jmp printMessage_loop
 
 printMessage_end:
-    popw %bx
     popw %ax
     ret
 
 halt:
-    cli
     hlt
     jmp halt
 
 .org 1024
 
 message:
-    .ascii "Kernel loaded!"
-    .byte 13, 10, 0
+    .ascii "Welcome to TermOS!"
+    .byte 0
