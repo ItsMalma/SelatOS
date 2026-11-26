@@ -19,10 +19,40 @@ kernel:
     
     cld
 
+    call checkA20
+    
+    call setupFPU
+
     movl $message, %esi
     call printMessage
 
     jmp halt
+
+checkA20:
+    xorl %eax, %eax
+
+checkA20_loop:
+    incl %eax
+
+    movl %eax, 0x00000000
+    cmpl %eax, 0x00100000
+    je checkA20_loop
+
+    ret
+
+setupFPU:
+    movl %cr0, %eax
+    andl $0x80000011, %eax
+
+    testl $0x00000010, %eax
+    jnz setupFPU_end
+
+    orl $0x00000004, %eax
+
+setupFPU_end:
+    movl %eax, %cr0
+
+    ret
 
 printMessage:
     pushl %eax
