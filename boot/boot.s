@@ -12,12 +12,12 @@
 .global setupBoot
 
 .macro IO_WAIT
-    pushb %al
+    pushw %ax
 
     xorb %al, %al
     outb %al, $0x80
 
-    popb %al
+    popw %ax
 .endm
 
 setupBoot:
@@ -181,7 +181,7 @@ enableA20_wait:
     inb $0x64, %al
 
     testb $0x2, %al
-    jnz waitA20
+    jnz enableA20_wait
 
     ret
 
