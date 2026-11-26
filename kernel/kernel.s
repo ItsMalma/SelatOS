@@ -1,9 +1,5 @@
-.code16
+.code32
 .att_syntax prefix
-
-.equ KERNEL_BEG, 0x1000
-.equ STACK_OFFS, 0xFFFE
-.equ VGA, 0xB800
 
 .section .text
 
@@ -12,26 +8,26 @@
 kernel:
     cli
 
-    movw %cs, %ax
+    movw $0x0010, %ax
     movw %ax, %ds
     movw %ax, %es
+    movw %ax, %fs
+    movw %ax, %gs
     movw %ax, %ss
 
-    movw $STACK_OFFS, %sp
+    movl $0x00080000, %esp
     
     cld
 
-    movw $message, %si
-    movw $0x0, %di
+    movl $message, %esi
     call printMessage
 
     jmp halt
 
 printMessage:
-    pushw %ax
+    pushl %eax
 
-    movw $VGA, %ax
-    movw %ax, %es
+    movl $0x000B8000, %edi
     
     movb $0x0F, %ah
 
@@ -45,14 +41,13 @@ printMessage_loop:
     jmp printMessage_loop
 
 printMessage_end:
-    popw %ax
+    popl %eax
     ret
 
 halt:
+    cli
     hlt
     jmp halt
-
-.org 1024
 
 message:
     .ascii "Welcome to TermOS!"

@@ -5,7 +5,7 @@
 .equ NEW_BOOT, 0x9000
 .equ STACK_OFFS, 0x0400
 .equ KERNEL_BEG, 0x1000
-.equ KERNEL_SECTORS, 3
+.equ KERNEL_SECTORS, 1
 
 .section .text
 
@@ -71,7 +71,10 @@ boot:
     
     call remapPIC
 
-    ljmp $0, $0
+    movw $0x0001, %ax
+    lmsw %ax
+
+    ljmp $0x08, $0
 
 loadKernel:
     movw $KERNEL_BEG, %ax
