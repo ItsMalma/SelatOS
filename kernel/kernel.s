@@ -52,6 +52,8 @@ halt:
     hlt
     jmp halt
 
+.org 1024
+
 message:
     .ascii "Kernel loaded!"
     .byte 13, 10, 0

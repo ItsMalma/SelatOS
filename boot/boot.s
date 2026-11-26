@@ -5,6 +5,7 @@
 .equ NEW_BOOT, 0x9000
 .equ STACK_OFFS, 0x0400
 .equ KERNEL_BEG, 0x1000
+.equ KERNEL_SECTORS, 3
 
 .section .text
 
@@ -45,29 +46,77 @@ boot:
 
     call loadKernel
 
-    jmp halt
+    xorb %al, %al
+    movw $0x03F2, %dx
+    outb %al, %dx
+
+    ljmp $KERNEL_BEG, $0
 
 loadKernel:
     movw $KERNEL_BEG, %ax
-
     movw %ax, %es
     xorw %bx, %bx
 
-    movw $0x0002, %cx
-    movb $0x00, %dh
+loadKernel_loop:
+    call readSector
+
+    decw remainingSectors
+    jz loadKernel_end
+
+    addw $512, %bx
+    jnc loadKernel_update
+
+    movw %es, %ax
+    addw $0x1000, %ax
+    movw %ax, %es
+
+loadKernel_update:
+    call updateCHS
+    jmp loadKernel_loop
+
+loadKernel_end:
+    ret
+
+updateCHS:
+    incb sector
+    cmpb $18, sector
+    jbe updateCHS_end
+    movb $1, sector
+
+    incb head
+    cmpb $2, head
+    jb updateCHS_end
+    movb $0, head
+
+    incb cylinder
+
+updateCHS_end:
+    ret
+
+readSector:
+    pushw %ax
+    pushw %cx
+    pushw %dx
+
+readSector_loop:
+    movb cylinder, %ch
+    movb sector, %cl
+    movb head, %dh
 
     movw $0x0201, %ax
     int $0x13
+    jnc readSector_end
 
-    jc loadKernel_fail
-
-    ret
-
-loadKernel_fail:
     xorb %ah, %ah
     int $0x13
 
-    jmp loadKernel
+    jmp readSector_loop
+    
+readSector_end:
+    popw %dx
+    popw %cx
+    popw %ax
+    ret
 
 printMessage:
     pushw %ax
@@ -94,8 +143,17 @@ halt:
     hlt
     jmp halt
 
-drive:
+cylinder:
     .byte 0
+
+head:
+    .byte 0
+
+sector:
+    .byte 2
+
+remainingSectors:
+    .word KERNEL_SECTORS
 
 bootMessage:
     .ascii "Booting..."
