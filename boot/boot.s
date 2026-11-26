@@ -34,7 +34,7 @@ boot:
 
     movw $STACK_OFFS, %sp
 
-    cli
+    sti
 
     movw $message, %si
     call printMessage
