@@ -11,6 +11,15 @@
 
 .global setupBoot
 
+.macro IO_WAIT
+    pushb %al
+
+    xorb %al, %al
+    outb %al, $0x80
+
+    popb %al
+.endm
+
 setupBoot:
     cli
 
@@ -59,6 +68,8 @@ boot:
     lgdt gdtDescriptor
 
     call enableA20
+    
+    call remapPIC
 
     ljmp $0, $0
 
@@ -154,23 +165,59 @@ moveKernel_end:
     ret
 
 enableA20:
-    call waitA20
+    call enableA20_wait
     movb $0xD1, %al
     outb %al, $0x64
 
-    call waitA20
+    call enableA20_wait
     movb $0xDF, %al
     outb %al, $0x60
 
-    call waitA20
+    call enableA20_wait
 
     ret
 
-waitA20:
+enableA20_wait:
     inb $0x64, %al
 
     testb $0x2, %al
     jnz waitA20
+
+    ret
+
+remapPIC:
+    movb $0x11, %al
+    outb %al, $0x20
+    IO_WAIT
+    outb %al, $0xA0
+    IO_WAIT
+
+    movb $0x20, %al
+    outb %al, $0x21
+    IO_WAIT
+    movb $0x28, %al
+    outb %al, $0xA1
+    IO_WAIT
+
+    movb $0x04, %al
+    outb %al, $0x21
+    IO_WAIT
+
+    movb $0x02, %al
+    outb %al, $0xA1
+    IO_WAIT
+
+    movb $0x01, %al
+    outb %al, $0x21
+    IO_WAIT
+    outb %al, $0xA1
+    IO_WAIT
+
+    movb $0xFF, %al
+    outb %al, $0x21
+    IO_WAIT
+    outb %al, $0xA1
+    IO_WAIT
 
     ret
 
@@ -193,11 +240,6 @@ printMessage_end:
     popw %bx
     popw %ax
     ret
-
-halt:
-    cli
-    hlt
-    jmp halt
 
 cylinder:
     .byte 0
