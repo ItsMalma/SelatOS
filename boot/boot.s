@@ -3,19 +3,38 @@
 
 .section .text
 
-.global boot
+.equ OLD_BOOT, 0x07C0
+.equ NEW_BOOT, 0x9000
+.equ STACK_OFFS, 0x0400
 
-boot:
+.global preBoot
+
+preBoot:
     cli
 
-    movw $0x07C0, %ax
+    movw $OLD_BOOT, %ax
+    movw %ax, %ds
+    xorw %si, %si
+
+    movw $NEW_BOOT, %ax
+    movw %ax, %es
+    xorw %di, %di
+
+    movw $256, %cx
+    cld
+    rep movsw
+
+    ljmp $NEW_BOOT, $boot
+
+boot:
+    movw %cs, %ax
     movw %ax, %ds
     movw %ax, %es
     movw %ax, %ss
-    movw $0x7C00, %sp
 
-    sti
-    cld
+    movw $STACK_OFFS, %sp
+
+    cli
 
     movw $message, %si
     call printMessage
@@ -48,7 +67,7 @@ halt:
     jmp halt
 
 message:
-    .ascii "Welcome to TermOS!"
+    .ascii "Booting..."
     .byte 13, 10, 0
 
 .org 510
