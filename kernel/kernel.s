@@ -6,8 +6,6 @@
 .global kernel
 
 kernel:
-    cli
-
     movw $0x0010, %ax
     movw %ax, %ds
     movw %ax, %es
@@ -19,6 +17,19 @@ kernel:
     
     cld
 
+    call setupIDT
+
+    call setupGDT
+
+    movw $0x0010, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %fs
+    movw %ax, %gs
+    movw %ax, %ss
+
+    movl $0x00080000, %esp
+
     call checkA20
     
     call setupFPU
@@ -27,6 +38,38 @@ kernel:
     call printMessage
 
     jmp halt
+
+setupIDT:
+    movl $0x00080000, %eax
+
+    movl $ignoreInterrupt, %edx
+    movw %dx, %ax
+
+    movw $0x8E00, %dx
+
+    movl $idt, %edi
+
+    movl $256, %ecx
+
+setupIDT_loop:
+    movl %eax, 0(%edi)
+    movl %edx, 4(%edi)
+
+    addl $8, %edi
+
+    decl %ecx
+    jnz setupIDT_loop
+
+    lidt idtDescriptor
+
+    ret
+
+setupGDT:
+    lgdt gdtDescriptor
+    ret
+
+ignoreInterrupt:
+    iret
 
 checkA20:
     xorl %eax, %eax
@@ -75,10 +118,41 @@ printMessage_end:
     ret
 
 halt:
-    cli
     hlt
     jmp halt
 
 message:
     .ascii "Welcome to TermOS!"
     .byte 0
+
+.balign 4
+
+idtDescriptor:
+    .word (256 * 8) - 1
+    .long idt
+
+.balign 4
+
+gdtDescriptor:
+    .word (256 * 8) - 1
+    .long gdt
+
+.section .bss
+
+.balign 8
+
+idt:
+    .skip 256 * 8
+
+.section .data
+
+.balign 8
+
+gdt:
+    .quad 0x0000000000000000
+    .quad 0x00C09A00000007FF
+    .quad 0x00C09200000007FF
+    .quad 0x0000000000000000
+    .fill 252, 8, 0
+
+gdtEnd:

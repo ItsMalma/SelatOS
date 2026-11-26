@@ -21,7 +21,7 @@ SECTIONS
         *(.rodata.*)
     }
 
-    .bss : {
+    .bss (NOLOAD) : {
         *(.bss)
         *(.bss.*)
         *(COMMON)

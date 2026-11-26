@@ -5,7 +5,7 @@
 .equ NEW_BOOT, 0x9000
 .equ STACK_OFFS, 0x0400
 .equ KERNEL_BEG, 0x1000
-.equ KERNEL_SECTORS, 1
+.equ KERNEL_SECTORS, 5
 
 .section .text
 
