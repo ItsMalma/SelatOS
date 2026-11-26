@@ -10,12 +10,16 @@ build:
 	mkdir -p $(OUTPUT)/obj
 
 	$(AS) --32 -o $(OUTPUT)/obj/boot.o boot/boot.s
+	$(AS) --32 -o $(OUTPUT)/obj/kernel.o kernel/kernel.s
 
-	$(LD) -m elf_i386 -T boot/boot.ld --oformat binary -o $(OUTPUT)/bin/boot.bin \
+	$(LD) -m elf_i386 -T boot/boot.ld -o $(OUTPUT)/bin/boot.bin \
 		$(OUTPUT)/obj/boot.o
+	$(LD) -m elf_i386 -T kernel/kernel.ld -o $(OUTPUT)/bin/kernel.bin \
+		$(OUTPUT)/obj/kernel.o
 	
-	truncate -s 1474560 $(OUTPUT)/term-os.img
-	dd if=$(OUTPUT)/bin/boot.bin of=$(OUTPUT)/term-os.img conv=notrunc status=none
+	dd if=/dev/zero of=$(OUTPUT)/term-os.img bs=512 count=2880
+	dd if=$(OUTPUT)/bin/boot.bin of=$(OUTPUT)/term-os.img bs=512 seek=0 conv=notrunc
+	dd if=$(OUTPUT)/bin/kernel.bin of=$(OUTPUT)/term-os.img bs=512 seek=1 conv=notrunc
 
 clean:
 	rm -rf $(OUTPUT)

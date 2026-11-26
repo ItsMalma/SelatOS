@@ -1,15 +1,16 @@
 .code16
 .att_syntax prefix
 
-.section .text
-
 .equ OLD_BOOT, 0x07C0
 .equ NEW_BOOT, 0x9000
 .equ STACK_OFFS, 0x0400
+.equ KERNEL_BEG, 0x1000
 
-.global preBoot
+.section .text
 
-preBoot:
+.global setupBoot
+
+setupBoot:
     cli
 
     movw $OLD_BOOT, %ax
@@ -36,10 +37,37 @@ boot:
 
     sti
 
-    movw $message, %si
+    movw $bootMessage, %si
     call printMessage
 
+    movw $loadKernelMessage, %si
+    call printMessage
+
+    call loadKernel
+
     jmp halt
+
+loadKernel:
+    movw $KERNEL_BEG, %ax
+
+    movw %ax, %es
+    xorw %bx, %bx
+
+    movw $0x0002, %cx
+    movb $0x00, %dh
+
+    movw $0x0201, %ax
+    int $0x13
+
+    jc loadKernel_fail
+
+    ret
+
+loadKernel_fail:
+    xorb %ah, %ah
+    int $0x13
+
+    jmp loadKernel
 
 printMessage:
     pushw %ax
@@ -66,8 +94,15 @@ halt:
     hlt
     jmp halt
 
-message:
+drive:
+    .byte 0
+
+bootMessage:
     .ascii "Booting..."
+    .byte 13, 10, 0
+
+loadKernelMessage:
+    .ascii "Loading kernel..."
     .byte 13, 10, 0
 
 .org 510

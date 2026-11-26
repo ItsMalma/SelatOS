@@ -1,6 +1,6 @@
-OUTPUT_FORMAT(elf32-i386)
+OUTPUT_FORMAT(binary)
 OUTPUT_ARCH(i386)
-ENTRY(preBoot)
+ENTRY(setupBoot)
 
 SECTIONS
 {
@@ -8,10 +8,22 @@ SECTIONS
 
     .text : {
         *(.text)
+        *(.text.*)
+    }
+
+    .data : {
+        *(.data)
+        *(.data.*)
+    }
+
+    .rodata : {
+        *(.rodata)
+        *(.rodata.*)
     }
 
     /DISCARD/ : {
         *(.note*)
         *(.comment)
+        *(.eh_frame*)
     }
 }
