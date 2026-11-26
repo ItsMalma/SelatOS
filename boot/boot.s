@@ -58,6 +58,8 @@ boot:
     lidt idtDescriptor
     lgdt gdtDescriptor
 
+    call enableA20
+
     ljmp $0, $0
 
 loadKernel:
@@ -149,6 +151,27 @@ moveKernel_loop:
     jmp moveKernel_loop
 
 moveKernel_end:
+    ret
+
+enableA20:
+    call waitA20
+    movb $0xD1, %al
+    outb %al, $0x64
+
+    call waitA20
+    movb $0xDF, %al
+    outb %al, $0x60
+
+    call waitA20
+
+    ret
+
+waitA20:
+    inb $0x64, %al
+
+    testb $0x2, %al
+    jnz waitA20
+
     ret
 
 printMessage:
