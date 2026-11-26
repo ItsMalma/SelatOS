@@ -50,9 +50,13 @@ boot:
     movw $0x03F2, %dx
     outb %al, %dx
 
-    cli
-
     call moveKernel
+
+    movw %cs, %ax
+    movw %ax, %ds
+
+    lidt idtDescriptor
+    lgdt gdtDescriptor
 
     ljmp $0, $0
 
@@ -127,6 +131,7 @@ moveKernel:
     xorw %si, %si
     xorw %di, %di
 
+    cli
     cld
 
 moveKernel_loop:
@@ -190,6 +195,27 @@ bootMessage:
 loadKernelMessage:
     .ascii "Loading kernel..."
     .byte 13, 10, 0
+
+.balign 8
+
+gdt:
+    .quad 0x0000000000000000
+    .quad 0x00C09A00000007FF
+    .quad 0x00C09200000007FF
+
+gdtEnd:
+
+.balign 4
+
+gdtDescriptor:
+    .word gdtEnd - gdt - 1
+    .long (NEW_BOOT * 16) + gdt
+
+.balign 4
+
+idtDescriptor:
+    .word 0
+    .long 0
 
 .org 510
 .word 0xAA55
