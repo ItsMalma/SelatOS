@@ -1,11 +1,33 @@
 .code32
 .att_syntax prefix
 
-.extern kernelMain
-
 .section .text
 
+.extern kernelMain, handleDivisionError
+
 .global kernel
+
+.macro SET_IDT_GATE vector, handler
+    pushl %eax
+    pushl %edx
+    pushl %edi
+
+    movl \vector, %eax
+    movl \handler, %edx
+
+    leal idt(, %eax, 8), %edi
+
+    movw %dx, 0(%edi)
+    movw $0x0008, 2(%edi)
+    movw $0x8E00, 4(%edi)
+    
+    shrl $16, %edx
+    movw %dx, 6(%edi)
+
+    popl %edi
+    popl %edx
+    popl %eax
+.endm
 
 pageDirectory:
 kernel:
@@ -62,25 +84,16 @@ clearBSS:
     ret
 
 setupIDT:
-    movl $0x00080000, %eax
-
-    movl $ignoreInterrupt, %edx
-    movw %dx, %ax
-
-    movw $0x8E00, %dx
-
-    movl $idt, %edi
-
-    movl $256, %ecx
+    xorl %ecx, %ecx
 
 setupIDT_loop:
-    movl %eax, 0(%edi)
-    movl %edx, 4(%edi)
+    SET_IDT_GATE %ecx, $unhandledInterrupt
 
-    addl $8, %edi
+    incl %ecx
+    cmpl $256, %ecx
+    jb setupIDT_loop
 
-    decl %ecx
-    jnz setupIDT_loop
+    SET_IDT_GATE $0x00, $divisionErrorInterrupt
 
     lidt idtDescriptor
 
@@ -130,8 +143,17 @@ page2:
 
 .org 0x4000
 
-ignoreInterrupt:
-    iret
+unhandledInterrupt:
+    jmp halt
+
+divisionErrorInterrupt:
+    cld
+
+    andl $-16, %esp
+
+    call handleDivisionError
+
+    jmp halt
 
 start:
     call setupPaging
@@ -204,8 +226,8 @@ idt:
 
 gdt:
     .quad 0x0000000000000000
-    .quad 0x00C09A00000007FF
-    .quad 0x00C09200000007FF
+    .quad 0x00C09A00000007FF # code segment
+    .quad 0x00C09200000007FF # data segment
     .quad 0x0000000000000000
     .fill 252, 8, 0
 

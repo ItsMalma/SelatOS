@@ -29,6 +29,8 @@ typedef signed long long int int64;
 
 typedef const char* string;
 
+extern void triggerDivisionError();
+
 static uint8 textColor = 0x0F;
 
 static void setTextForeground(uint8 color) {
@@ -53,6 +55,13 @@ static void printString(string s) {
     for (uint32 index = 0; s[index] != '\0'; index++) {
         vga[index] = ((uint16)textColor << 8) | (uint8)s[index];
     }
+}
+
+void handleDivisionError() {
+    setTextBackground(BLACK);
+    setTextForeground(RED);
+
+    printString("Kernel panic: division error");
 }
 
 void kernelMain() {

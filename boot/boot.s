@@ -268,8 +268,8 @@ loadKernelMessage:
 
 gdt:
     .quad 0x0000000000000000
-    .quad 0x00C09A00000007FF
-    .quad 0x00C09200000007FF
+    .quad 0x00C09A00000007FF # code segment
+    .quad 0x00C09200000007FF # data segment
 
 gdtEnd:
 
