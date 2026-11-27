@@ -22,9 +22,17 @@ SECTIONS
     }
 
     .bss (NOLOAD) : {
+        . = ALIGN(8);
+
+        bssStart = .;
+
         *(.bss)
         *(.bss.*)
         *(COMMON)
+
+        . = ALIGN(8);
+
+        bssEnd = .;
     }
 
     /DISCARD/ : {

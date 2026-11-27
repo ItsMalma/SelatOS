@@ -1,6 +1,8 @@
 .code32
 .att_syntax prefix
 
+.extern kernelMain
+
 .section .text
 
 .global kernel
@@ -17,6 +19,8 @@ kernel:
     movl $0x00080000, %esp
     
     cld
+
+    call clearBSS
 
     call setupIDT
 
@@ -36,6 +40,26 @@ kernel:
     call setupFPU
 
     jmp start
+
+clearBSS:
+    pushl %eax
+    pushl %ecx
+    pushl %edi
+
+    movl $bssStart, %edi
+
+    movl $bssEnd, %ecx
+    subl %edi, %ecx
+
+    xorl %eax, %eax
+
+    cld
+    rep stosb
+
+    popl %edi
+    popl %ecx
+    popl %eax
+    ret
 
 setupIDT:
     movl $0x00080000, %eax
@@ -112,8 +136,7 @@ ignoreInterrupt:
 start:
     call setupPaging
 
-    movl $message, %esi
-    call printMessage
+    call kernelMain
 
     jmp halt
 
@@ -151,33 +174,10 @@ setupPaging_loop:
 
     ret
 
-printMessage:
-    pushl %eax
-
-    movl $0x000B8000, %edi
-    
-    movb $0x0F, %ah
-
-printMessage_loop:
-    lodsb
-    testb %al, %al
-    jz printMessage_end
-
-    stosw
-
-    jmp printMessage_loop
-
-printMessage_end:
-    popl %eax
-    ret
-
 halt:
+    cli
     hlt
     jmp halt
-
-message:
-    .ascii "Welcome to TermOS!"
-    .byte 0
 
 .balign 4
 
