@@ -5,6 +5,7 @@
 
 .global kernel
 
+pageDirectory:
 kernel:
     movw $0x0010, %ax
     movw %ax, %ds
@@ -34,10 +35,7 @@ kernel:
     
     call setupFPU
 
-    movl $message, %esi
-    call printMessage
-
-    jmp halt
+    jmp start
 
 setupIDT:
     movl $0x00080000, %eax
@@ -68,9 +66,6 @@ setupGDT:
     lgdt gdtDescriptor
     ret
 
-ignoreInterrupt:
-    iret
-
 checkA20:
     xorl %eax, %eax
 
@@ -93,6 +88,65 @@ setupFPU:
     orl $0x00000004, %eax
 
 setupFPU_end:
+    movl %eax, %cr0
+
+    ret
+
+.org 0x1000
+
+page0:
+
+.org 0x2000
+
+page1:
+
+.org 0x3000
+
+page2:
+
+.org 0x4000
+
+ignoreInterrupt:
+    iret
+
+start:
+    call setupPaging
+
+    movl $message, %esi
+    call printMessage
+
+    jmp halt
+
+setupPaging:
+    movl $(1024 * 3), %ecx
+
+    xorl %eax, %eax
+    xorl %edi, %edi
+
+    cld
+    rep stosl
+
+    movl $(page0 + 0x7), pageDirectory
+    movl $(page1 + 0x7), pageDirectory + 4
+
+    movl $0x007FF007, %eax
+    movl $(page1 + 4092), %edi
+
+    std
+
+setupPaging_loop:
+    stosl
+
+    subl $0x1000, %eax
+    jge setupPaging_loop
+
+    cld
+
+    xorl %eax, %eax
+    movl %eax, %cr3
+
+    movl %cr0, %eax
+    orl $0x80000000, %eax
     movl %eax, %cr0
 
     ret
