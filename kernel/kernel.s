@@ -94,6 +94,7 @@ setupIDT_loop:
     jb setupIDT_loop
 
     SET_IDT_GATE $0x00000000, $divisionErrorInterrupt
+    SET_IDT_GATE $0x00000003, $breakpointInterrupt
     SET_IDT_GATE $0x0000000D, $generalProtectionFaultInterrupt
 
     lidt idtDescriptor
@@ -153,24 +154,41 @@ divisionErrorInterrupt:
 
     jmp exceptionInterrupt
 
+breakpointInterrupt:
+    pushl $0x00000000
+    pushl $0x00000003
+
+    jmp exceptionInterrupt
+
 generalProtectionFaultInterrupt:
     pushl $0x0000000D
 
     jmp exceptionInterrupt
 
 exceptionInterrupt:
+    pushal
+
     cld
 
-    movl %esp, %eax
+    movl %esp, %ebx
 
     andl $0xFFFFFFF0, %esp
     subl $0x0000000C, %esp
 
-    pushl %eax
+    pushl %ebx
 
     call handleException
 
-    jmp halt
+    testl %eax, %eax
+    jz halt
+
+    movl %ebx, %esp
+
+    popal
+
+    addl $8, %esp
+
+    iret
 
 start:
     call setupPaging

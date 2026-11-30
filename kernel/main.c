@@ -38,8 +38,18 @@ typedef signed long long int Int64;
 typedef const char* String;
 
 typedef struct StructExceptionFrame {
+    Uint32 edi;
+    Uint32 esi;
+    Uint32 ebp;
+    Uint32 esp;
+    Uint32 ebx;
+    Uint32 edx;
+    Uint32 ecx;
+    Uint32 eax;
+
     Uint32 vector;
     Uint32 errorCode;
+
     Uint32 eip;
     Uint32 cs;
     Uint32 eflags;
@@ -90,21 +100,30 @@ static Void printText(String text) {
     }
 }
 
-Void handleException(const ExceptionFrame* frame) {
-    setTextColor(BLACK, RED);
-    printText("Kernel exception: ");
+Uint32 handleException(const ExceptionFrame* frame) {
+    if (frame->vector == 0x00000003) {
+        setTextColor(BLACK, YELLOW);
+        printText("Breakpoint exception occured\n");
 
-    setTextColor(BLACK, WHITE);
-    switch (frame->vector) {
-        case 0x00000000:
-            printText("division error\n");
-            break;
-        case 0x0000000D:
-            printText("general protection fault\n");
-            break;
-        default:
-            printText("unknown\n");
-            break;
+        return 1;
+    } else {
+        setTextColor(BLACK, RED);
+        printText("Kernel exception: ");
+
+        setTextColor(BLACK, WHITE);
+        switch (frame->vector) {
+            case 0x00000000:
+                printText("division error\n");
+                break;
+            case 0x0000000D:
+                printText("general protection fault\n");
+                break;
+            default:
+                printText("unknown\n");
+                break;
+        }
+
+        return 0;
     }
 }
 
