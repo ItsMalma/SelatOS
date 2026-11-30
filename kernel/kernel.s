@@ -3,7 +3,7 @@
 
 .section .text
 
-.extern kernelMain, handleDivisionError
+.extern kernelMain, handleException
 
 .global kernel
 
@@ -93,7 +93,8 @@ setupIDT_loop:
     cmpl $256, %ecx
     jb setupIDT_loop
 
-    SET_IDT_GATE $0x00, $divisionErrorInterrupt
+    SET_IDT_GATE $0x00000000, $divisionErrorInterrupt
+    SET_IDT_GATE $0x0000000D, $generalProtectionFaultInterrupt
 
     lidt idtDescriptor
 
@@ -144,14 +145,30 @@ page2:
 .org 0x4000
 
 unhandledInterrupt:
-    jmp halt
+    jmp exceptionInterrupt
 
 divisionErrorInterrupt:
+    pushl $0x00000000
+    pushl $0x00000000
+
+    jmp exceptionInterrupt
+
+generalProtectionFaultInterrupt:
+    pushl $0x0000000D
+
+    jmp exceptionInterrupt
+
+exceptionInterrupt:
     cld
 
-    andl $-16, %esp
+    movl %esp, %eax
 
-    call handleDivisionError
+    andl $0xFFFFFFF0, %esp
+    subl $0x0000000C, %esp
+
+    pushl %eax
+
+    call handleException
 
     jmp halt
 
