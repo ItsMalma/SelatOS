@@ -1,1 +1,1 @@
-# TermOS
+# SelatOS

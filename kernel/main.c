@@ -110,5 +110,5 @@ Void handleException(const ExceptionFrame* frame) {
 
 Void kernelMain() {
     setTextColor(BLACK, LIGHT_GREEN);
-    printText("Welcome to TermOS\n");
+    printText("Welcome to SelatOS\n");
 }
