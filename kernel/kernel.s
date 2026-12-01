@@ -3,7 +3,7 @@
 
 .section .text
 
-.extern kernelMain, handleException
+.extern kernelMain, handleException, handleTimer
 
 .global kernel, readPageFaultAddress
 
@@ -97,6 +97,7 @@ setupIDT_loop:
     SET_IDT_GATE $0x00000003, $breakpointInterrupt
     SET_IDT_GATE $0x0000000D, $generalProtectionFaultInterrupt
     SET_IDT_GATE $0x0000000E, $pageFaultInterrupt
+    SET_IDT_GATE $0x00000020, $timerInterrupt
 
     lidt idtDescriptor
 
@@ -196,6 +197,26 @@ exceptionInterrupt:
 
     iret
 
+timerInterrupt:
+    pushal
+
+    cld
+
+    movl %esp, %ebx
+
+    andl $0xFFFFFFF0, %esp
+
+    call handleTimer
+
+    movb $0x20, %al
+    outb %al, $0x20
+
+    movl %ebx, %esp
+
+    popal
+
+    iret
+
 readPageFaultAddress:
     movl %cr2, %eax
 
@@ -204,9 +225,13 @@ readPageFaultAddress:
 start:
     call setupPaging
 
+    call setupTimer
+
     call kernelMain
 
-    jmp halt
+    sti
+
+    jmp idle
 
 setupPaging:
     movl $(1024 * 3), %ecx
@@ -242,9 +267,30 @@ setupPaging_loop:
 
     ret
 
+setupTimer:
+    movb $0x36, %al
+    outb %al, $0x43
+
+    movb $0x9B, %al
+    outb %al, $0x40
+    movb $0x2E, %al
+    outb %al, $0x40
+
+    movb $0xFE, %al
+    outb %al, $0x21
+
+    ret
+
+idle:
+    hlt
+
+    jmp idle
+
 halt:
     cli
+
     hlt
+
     jmp halt
 
 .balign 4
