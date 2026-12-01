@@ -5,7 +5,7 @@
 
 .extern kernelMain, handleException
 
-.global kernel
+.global kernel, readPageFaultAddress
 
 .macro SET_IDT_GATE vector, handler
     pushl %eax
@@ -96,6 +96,7 @@ setupIDT_loop:
     SET_IDT_GATE $0x00000000, $divisionErrorInterrupt
     SET_IDT_GATE $0x00000003, $breakpointInterrupt
     SET_IDT_GATE $0x0000000D, $generalProtectionFaultInterrupt
+    SET_IDT_GATE $0x0000000E, $pageFaultInterrupt
 
     lidt idtDescriptor
 
@@ -165,6 +166,11 @@ generalProtectionFaultInterrupt:
 
     jmp exceptionInterrupt
 
+pageFaultInterrupt:
+    pushl $0x0000000E
+
+    jmp exceptionInterrupt
+
 exceptionInterrupt:
     pushal
 
@@ -189,6 +195,11 @@ exceptionInterrupt:
     addl $8, %esp
 
     iret
+
+readPageFaultAddress:
+    movl %cr2, %eax
+
+    ret
 
 start:
     call setupPaging
